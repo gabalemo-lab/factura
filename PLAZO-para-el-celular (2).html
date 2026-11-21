@@ -253,7 +253,7 @@ h2.page-title {
 }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .modal-bg {
-  position: fixed; inset: 0; background: rgba(12, 22, 18, .45); z-index: 60;
+  position: fixed; inset: 0; background: rgba(12, 22, 18, .45); z-index: 99999;
   display: flex; align-items: flex-end; justify-content: center;
 }
 .modal {
@@ -2283,6 +2283,7 @@ function quickLogin(u, p) {
     else form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
   }
 }
+window.quickLogin = quickLogin;
 
 function updateComercioUI() {
   const admin = state.role === "admin";
@@ -2298,54 +2299,58 @@ function updateComercioUI() {
     badge.style.display = admin ? "none" : "flex";
   }
 }
+window.updateComercioUI = updateComercioUI;
 
 async function modalCambiarComercio() {
-  const comercios = await api("/api/comercios");
-  const cur = comercios.find(c => c.active) || comercios[0];
-  
-  modal(`
-    <div style="padding:4px 0">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <div style="width:40px;height:40px;border-radius:10px;background:#eef7f2;display:flex;align-items:center;justify-content:center;font-size:22px">🏢</div>
-        <div>
-          <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--ink,#111)">Comercios & Cuentas Emisoras</h3>
-          <p class="tiny" style="margin:2px 0 0 0;color:var(--muted,#666)">Seleccioná qué negocio estás administrando</p>
+  try {
+    const comercios = await api("/api/comercios");
+    openModal(`
+      <div style="padding:4px 0">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <div style="width:40px;height:40px;border-radius:10px;background:#eef7f2;display:flex;align-items:center;justify-content:center;font-size:22px">🏢</div>
+          <div>
+            <h3 style="margin:0;font-size:18px;font-weight:800;color:var(--ink,#111)">Comercios & Cuentas Emisoras</h3>
+            <p class="tiny" style="margin:2px 0 0 0;color:var(--muted,#666)">Tocá el comercio con el que querés operar</p>
+          </div>
+        </div>
+        
+        <div class="list" style="margin:16px 0;display:flex;flex-direction:column;gap:10px">
+          ${comercios.map(c => `
+            <div class="row ${c.active ? 'active-comercio' : ''}" onclick="switchComercio('${c.id}')" style="cursor:pointer;border-radius:12px;padding:12px 14px;background:${c.active ? '#eef7f2' : '#f8f9fa'};border:2px solid ${c.active ? '#1b7a4c' : '#e5e7eb'};display:flex;align-items:center;justify-content:space-between;transition:all 0.15s">
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <b style="font-size:14px;color:${c.active ? '#0f5132' : '#111827'}">${esc(c.nombreFantasia || c.razonSocial)}</b>
+                  ${c.active ? '<span class="pill emitida" style="font-size:10px;padding:2px 6px">ACTIVO</span>' : ''}
+                </div>
+                <div class="sub" style="font-size:12px;margin-top:3px;color:#4b5563">
+                  ${esc(c.razonSocial)} · CUIT <b>${esc(cuitFmt(c.cuit))}</b>
+                </div>
+                <div class="tiny" style="font-size:11px;color:#6b7280;margin-top:2px">
+                  📍 ${esc(c.localidad || 'Buenos Aires')} · ${c.data?.quotes?.length || 0} presupuestos · ${c.data?.facturas?.length || 0} facturas · ${c.data?.clients?.length || 0} clientes
+                </div>
+              </div>
+              <div style="margin-left:12px;font-size:18px;color:${c.active ? '#1b7a4c' : '#9ca3af'};font-weight:bold">
+                ${c.active ? '✓' : '➔'}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+          <button type="button" class="btn btn-primary" onclick="modalNuevoComercio()" style="width:100%;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px">
+            <span>＋</span> Agregar Nuevo Comercio / CUIT
+          </button>
+          <button type="button" class="btn btn-outline" onclick="closeModal()" style="width:100%">
+            Cerrar
+          </button>
         </div>
       </div>
-      
-      <div class="list" style="margin:16px 0;display:flex;flex-direction:column;gap:10px">
-        ${comercios.map(c => `
-          <div class="row ${c.active ? 'active-comercio' : ''}" onclick="switchComercio('${c.id}')" style="cursor:pointer;border-radius:12px;padding:12px 14px;background:${c.active ? '#eef7f2' : '#f8f9fa'};border:2px solid ${c.active ? '#1b7a4c' : '#e5e7eb'};display:flex;align-items:center;justify-content:space-between;transition:all 0.15s">
-            <div style="flex:1;min-width:0">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <b style="font-size:14px;color:${c.active ? '#0f5132' : '#111827'}">${esc(c.nombreFantasia || c.razonSocial)}</b>
-                ${c.active ? '<span class="pill emitida" style="font-size:10px;padding:2px 6px">ACTIVO</span>' : ''}
-              </div>
-              <div class="sub" style="font-size:12px;margin-top:3px;color:#4b5563">
-                ${esc(c.razonSocial)} · CUIT <b>${esc(cuitFmt(c.cuit))}</b>
-              </div>
-              <div class="tiny" style="font-size:11px;color:#6b7280;margin-top:2px">
-                📍 ${esc(c.localidad || 'Buenos Aires')} · ${c.data?.quotes?.length || 0} presupuestos · ${c.data?.facturas?.length || 0} facturas · ${c.data?.clients?.length || 0} clientes
-              </div>
-            </div>
-            <div style="margin-left:12px;font-size:18px;color:${c.active ? '#1b7a4c' : '#9ca3af'};font-weight:bold">
-              ${c.active ? '✓' : '➔'}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-      
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-        <button type="button" class="btn btn-primary" onclick="modalNuevoComercio()" style="width:100%;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px">
-          <span>＋</span> Agregar Nuevo Comercio / CUIT
-        </button>
-        <button type="button" class="btn btn-outline" onclick="closeModal()" style="width:100%">
-          Cerrar
-        </button>
-      </div>
-    </div>
-  `);
+    `);
+  } catch (err) {
+    alert("Error al cargar comercios: " + (err.message || err));
+  }
 }
+window.modalCambiarComercio = modalCambiarComercio;
 
 async function switchComercio(comercioId) {
   try {
@@ -2356,17 +2361,18 @@ async function switchComercio(comercioId) {
     updateComercioUI();
     go(state.route || "inicio");
   } catch (err) {
-    toast("Error al cambiar comercio: " + err.message);
+    alert("Error al cambiar comercio: " + (err.message || err));
   }
 }
+window.switchComercio = switchComercio;
 
 function modalNuevoComercio() {
-  modal(`
+  openModal(`
     <form id="fnuevocomercio" style="padding:4px 0">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
         <div style="width:40px;height:40px;border-radius:10px;background:#eef7f2;display:flex;align-items:center;justify-content:center;font-size:22px">🏢</div>
         <div>
-          <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--ink,#111)">Nuevo Comercio Emisor</h3>
+          <h3 style="margin:0;font-size:18px;font-weight:800;color:var(--ink,#111)">Nuevo Comercio Emisor</h3>
           <p class="tiny" style="margin:2px 0 0 0;color:var(--muted,#666)">Completá los datos fiscales para emitir presupuestos y facturas</p>
         </div>
       </div>
@@ -2427,24 +2433,25 @@ function modalNuevoComercio() {
         </button>
       </div>
     </form>
-  `);
-  
-  $("#fnuevocomercio").onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const body = Object.fromEntries(fd.entries());
-    try {
-      const res = await api("/api/comercios", { method: "POST", body });
-      state.settings = res.settings;
-      closeModal();
-      toast(`Comercio creado: ${res.comercio.nombreFantasia || res.comercio.razonSocial}`);
-      updateComercioUI();
-      go(state.route || "inicio");
-    } catch (err) {
-      toast("Error al crear comercio: " + err.message);
-    }
-  };
+  `, (root) => {
+    $("#fnuevocomercio", root).onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = Object.fromEntries(fd.entries());
+      try {
+        const res = await api("/api/comercios", { method: "POST", body });
+        state.settings = res.settings;
+        closeModal();
+        toast(`Comercio creado: ${res.comercio.nombreFantasia || res.comercio.razonSocial}`);
+        updateComercioUI();
+        go(state.route || "inicio");
+      } catch (err) {
+        alert("Error al crear comercio: " + (err.message || err));
+      }
+    };
+  });
 }
+window.modalNuevoComercio = modalNuevoComercio;
 
 function enter() {
   $("#login").classList.add("app-hidden");
@@ -5782,5 +5789,5 @@ async function boot() {
 }
 boot();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a315b8406b124175',t:'MTc4Nzc3NzU0MQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5dbd4dbd9159c0b',t:'MTc5NTIyMzYwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5dbd4dbd9159c0b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a315b8406b124175',t:'MTc4Nzc3NzU0MQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5dbf9e31f06939d',t:'MTc5NTIyNTExOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5dbf9e31f06939d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
