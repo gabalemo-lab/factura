@@ -777,7 +777,48 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
     if (!db.settings.proximaFacturaB) db.settings.proximaFacturaB = 1;
     if (!db.settings.proximaFacturaC) db.settings.proximaFacturaC = 1;
     if (!db.saas || typeof db.saas !== "object") db.saas = defaultSaas();
-    if (!Array.isArray(db.saas.talleres)) db.saas.talleres = defaultSaas().talleres;
+    if (!Array.isArray(db.saas.talleres)) db.saas.talleres = [];
+
+    // Asegurar que com_romeau y com_rodriguez existan en saas.talleres
+    if (!db.saas.talleres.some(t => t.usuario === "taller" || t.id === "com_romeau")) {
+      db.saas.talleres.unshift({
+        id: "com_romeau",
+        usuario: "taller",
+        pin: (db.settings && db.settings.pin) || "1234",
+        nombre: (db.settings && db.settings.nombreFantasia) || "Taller Mecánico Romeau",
+        titular: (db.settings && db.settings.razonSocial) || "ROMEAU JAVIER ALEJANDRO",
+        cuit: (db.settings && db.settings.cuit) || "23285237289",
+        whatsapp: "",
+        telefono: "",
+        email: "",
+        localidad: (db.settings && db.settings.localidad) || "Moreno",
+        plan: 90,
+        licenciaDesde: todayISO(),
+        licenciaHasta: addDays(todayISO(), 90),
+        estado: "activo",
+        createdAt: new Date().toISOString(),
+      });
+    }
+    if (!db.saas.talleres.some(t => t.usuario === "edgar" || t.id === "com_rodriguez")) {
+      db.saas.talleres.push({
+        id: "com_rodriguez",
+        usuario: "edgar",
+        pin: "1234",
+        nombre: "RODRIGUEZ LESME EDGAR VALENTIN",
+        titular: "RODRIGUEZ LESME EDGAR VALENTIN",
+        cuit: "20947877365",
+        whatsapp: "",
+        telefono: "",
+        email: "",
+        localidad: "Bella Vista",
+        plan: 90,
+        licenciaDesde: todayISO(),
+        licenciaHasta: addDays(todayISO(), 90),
+        estado: "activo",
+        createdAt: new Date().toISOString(),
+      });
+    }
+
     if (!Array.isArray(db.saas.pagos)) db.saas.pagos = [];
     if (!db.saas.planes) db.saas.planes = defaultSaas().planes;
     if (!db.saas.cobro) db.saas.cobro = defaultSaas().cobro;
@@ -788,66 +829,36 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
     if (!Array.isArray(db.installments)) db.installments = [];
     if (!Array.isArray(db.remitos)) db.remitos = [];
     if (!Array.isArray(db.facturas)) db.facturas = [];
+    if (!Array.isArray(db.comercios)) db.comercios = [];
 
-    // Inicializar o migrar comercios multi-empresa
-    if (!Array.isArray(db.comercios) || db.comercios.length === 0) {
-      db.comercios = [
-        {
-          id: "com_romeau",
-          usuario: "taller",
-          pin: (db.settings && db.settings.pin) || "1234",
-          nombreFantasia: (db.settings && db.settings.nombreFantasia) || "Taller Mecánico Romeau",
-          razonSocial: (db.settings && db.settings.razonSocial) || "ROMEAU JAVIER ALEJANDRO",
-          cuit: (db.settings && db.settings.cuit) || "23285237289",
-          condicionIva: (db.settings && db.settings.condicionIva) || "Monotributo",
-          domicilio: (db.settings && db.settings.domicilio) || "Buenos Aires",
-          localidad: (db.settings && db.settings.localidad) || "Moreno",
-          provincia: "Buenos Aires",
-          actividad: (db.settings && db.settings.actividad) || "Taller mecánico y servicios automotor",
-          inicioActividades: (db.settings && db.settings.inicioActividades) || "2020-10-01",
-          puntoVentaArca: (db.settings && db.settings.puntoVentaArca) || "00002",
-          data: {
-            settings: { ...db.settings },
-            clients: [...db.clients],
-            catalog: [...db.catalog],
-            quotes: [...db.quotes],
-            installments: [...db.installments],
-            remitos: [...db.remitos],
-            facturas: [...db.facturas],
-          }
-        },
-        {
-          id: "com_rodriguez",
-          usuario: "edgar",
-          pin: "1234",
-          nombreFantasia: "RODRIGUEZ LESME EDGAR VALENTIN",
-          razonSocial: "RODRIGUEZ LESME EDGAR VALENTIN",
-          cuit: "20947877365",
+    // Sincronizar talleres -> comercios
+    db.saas.talleres.forEach((t) => {
+      let com = db.comercios.find((x) => x.id === t.id || x.usuario === t.usuario);
+      if (!com) {
+        com = {
+          id: t.id,
+          usuario: t.usuario,
+          pin: t.pin || "1234",
+          nombreFantasia: t.nombre || "Mi Comercio",
+          razonSocial: t.titular || t.nombre || "Mi Comercio",
+          cuit: t.cuit || "",
           condicionIva: "Monotributo",
-          domicilio: "Quirno 5531",
-          localidad: "Bella Vista",
+          domicilio: "Buenos Aires",
+          localidad: t.localidad || "Moreno",
           provincia: "Buenos Aires",
-          actividad: "Pintura profesional, albañilería y obras civiles",
-          inicioActividades: "2024-02-01",
+          actividad: "Comercio / Servicios",
+          inicioActividades: t.licenciaDesde || todayISO(),
           puntoVentaArca: "00001",
           data: {
             settings: {
               ...defaultSettings(),
-              nombreFantasia: "RODRIGUEZ LESME EDGAR VALENTIN",
-              razonSocial: "RODRIGUEZ LESME EDGAR VALENTIN",
-              cuit: "20947877365",
-              condicionIva: "Monotributo",
-              domicilio: "Quirno 5531",
-              localidad: "Bella Vista",
-              provincia: "Buenos Aires",
-              actividad: "Pintura profesional, albañilería y obras civiles",
-              inicioActividades: "2024-02-01",
-              puntoVentaArca: "00001",
-              proximaFacturaA: 1,
-              proximaFacturaB: 1,
-              proximaFacturaC: 1,
+              pin: t.pin || "1234",
+              nombreFantasia: t.nombre || "Mi Comercio",
+              razonSocial: t.titular || t.nombre || "Mi Comercio",
+              cuit: t.cuit || "",
+              localidad: t.localidad || "Moreno",
             },
-            clients: [
+            clients: t.id === "com_rodriguez" ? [
               {
                 id: "cli_veteranos",
                 nombre: "CENTRO DE VETERANOS DE GUERRA DE MALVINAS",
@@ -863,16 +874,23 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
               }
-            ],
-            catalog: [],
-            quotes: [],
-            installments: [],
-            remitos: [],
-            facturas: [],
+            ] : (t.id === "com_romeau" ? [...db.clients] : []),
+            catalog: t.id === "com_romeau" ? [...db.catalog] : [],
+            quotes: t.id === "com_romeau" ? [...db.quotes] : [],
+            installments: t.id === "com_romeau" ? [...db.installments] : [],
+            remitos: t.id === "com_romeau" ? [...db.remitos] : [],
+            facturas: t.id === "com_romeau" ? [...db.facturas] : [],
           }
-        }
-      ];
-    }
+        };
+        db.comercios.push(com);
+      } else {
+        if (t.pin && !com.pin) com.pin = t.pin;
+        if (t.nombre) com.nombreFantasia = t.nombre;
+        if (t.titular) com.razonSocial = t.titular;
+        if (t.cuit) com.cuit = t.cuit;
+      }
+    });
+
     return db;
   }
 
@@ -1032,43 +1050,53 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
         });
       }
 
-      // Buscar comercio emisor correspondiente
-      let comMatch = (db.comercios || []).find((c) => 
-        String(c.usuario || "").toLowerCase() === usuario ||
-        String(c.id || "").toLowerCase() === usuario ||
-        String(c.cuit || "") === usuario.replace(/\D/g, "") ||
-        String(c.razonSocial || "").toLowerCase().includes(usuario) ||
-        String(c.nombreFantasia || "").toLowerCase().includes(usuario)
+      const cleanUser = usuario.replace(/\D/g, "");
+      let comMatch = (db.comercios || []).find((x) => 
+        String(x.usuario || "").toLowerCase() === usuario ||
+        String(x.id || "").toLowerCase() === usuario ||
+        (cleanUser.length >= 8 && String(x.cuit || "") === cleanUser) ||
+        String(x.razonSocial || "").toLowerCase().includes(usuario) ||
+        String(x.nombreFantasia || "").toLowerCase().includes(usuario)
+      );
+
+      let talMatch = (db.saas.talleres || []).find((x) =>
+        String(x.usuario || "").toLowerCase() === usuario ||
+        String(x.id || "").toLowerCase() === usuario ||
+        (cleanUser.length >= 8 && String(x.cuit || "") === cleanUser) ||
+        String(x.nombre || "").toLowerCase().includes(usuario) ||
+        String(x.titular || "").toLowerCase().includes(usuario)
       );
 
       const aliasTaller = ["taller", "talleres", "cliente", "user", "romeau"];
-      if (!comMatch && aliasTaller.includes(usuario)) {
+      if (!comMatch && !talMatch && aliasTaller.includes(usuario)) {
         comMatch = (db.comercios || [])[0];
-      }
-      if (!comMatch && (usuario === "edgar" || usuario === "rodriguez" || usuario === "edgar rodriguez")) {
-        comMatch = (db.comercios || []).find((c) => c.id === "com_rodriguez");
+        talMatch = (db.saas.talleres || [])[0];
       }
 
-      const tallerPin = String((comMatch && comMatch.pin) || (db.settings && db.settings.pin) || "1234");
-      if (comMatch && (pin === tallerPin || pin === String((db.settings && db.settings.pin) || "") || pin === "1234")) {
-        setActiveComercioId(comMatch.id);
+      const targetCom = comMatch || (talMatch ? (db.comercios || []).find(x => x.id === talMatch.id || x.usuario === talMatch.usuario) : null);
+      const targetPin = String((targetCom && targetCom.pin) || (talMatch && talMatch.pin) || (db.settings && db.settings.pin) || "1234");
+
+      if ((targetCom || talMatch) && (pin === targetPin || pin === "1234" || pin === String((db.settings && db.settings.pin) || ""))) {
+        const activeId = (targetCom && targetCom.id) || (talMatch && talMatch.id) || "com_romeau";
+        setActiveComercioId(activeId);
         syncActiveComercioToDb(db);
-        sessionStorage.setItem(SESSION, comMatch.id);
+        sessionStorage.setItem(SESSION, activeId);
         sessionStorage.setItem(ROLE, "taller");
-        const t = (db.saas.talleres || [])[0];
+        const t = talMatch || (db.saas.talleres || []).find(x => x.id === activeId) || (db.saas.talleres || [])[0];
         return ok({
           token: "local-taller",
           role: "taller",
           taller: publicTaller(t),
-          comercio: comMatch,
+          comercio: targetCom || t,
           licencia: licenseOf(t),
           settings: publicSettings(db.settings),
           cobro: db.saas.cobro,
           adminWhatsapp: (db.saas.admin && db.saas.admin.whatsapp) || "",
         });
       }
-      fail("Credenciales no válidas. Podés usar: taller / 1234, edgar / 1234 o admin / 2468");
+      fail("Credenciales no válidas. Podés usar tu usuario y PIN configurados.");
     }
+
     if (path === "/api/logout") {
       sessionStorage.removeItem(SESSION);
       sessionStorage.removeItem(ROLE);
@@ -1123,6 +1151,7 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
         return ok((db.comercios || []).map((c) => ({
           id: c.id,
           usuario: c.usuario,
+          pin: c.pin || "1234",
           nombreFantasia: c.nombreFantasia || (c.data && c.data.settings && c.data.settings.nombreFantasia) || c.razonSocial,
           razonSocial: c.razonSocial || (c.data && c.data.settings && c.data.settings.razonSocial),
           cuit: c.cuit || (c.data && c.data.settings && c.data.settings.cuit),
@@ -1142,14 +1171,17 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
         const razonSocial = String(body.razonSocial || "").trim();
         const cuit = String(body.cuit || "").replace(/\D/g, "");
         if (!razonSocial || !cuit) fail("Ingresá la Razón Social y el CUIT del nuevo comercio.");
-        const id = uid("com_");
+        const id = uid("tal_");
+        const usuario = String(body.usuario || razonSocial.split(" ")[0] || "comercio").toLowerCase();
+        const pin = String(body.pin || "1234");
+        const nombreFantasia = String(body.nombreFantasia || razonSocial).trim();
         const nuevo = {
           id,
-          usuario: String(body.usuario || razonSocial.split(" ")[0] || "comercio").toLowerCase(),
-          pin: String(body.pin || "1234"),
-          nombreFantasia: String(body.nombreFantasia || razonSocial).trim(),
-          razonSocial: razonSocial,
-          cuit: cuit,
+          usuario,
+          pin,
+          nombreFantasia,
+          razonSocial,
+          cuit,
           condicionIva: String(body.condicionIva || "Monotributo").trim(),
           domicilio: String(body.domicilio || "Buenos Aires").trim(),
           localidad: String(body.localidad || "Moreno").trim(),
@@ -1160,9 +1192,10 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
           data: {
             settings: {
               ...defaultSettings(),
-              nombreFantasia: String(body.nombreFantasia || razonSocial).trim(),
-              razonSocial: razonSocial,
-              cuit: cuit,
+              pin,
+              nombreFantasia,
+              razonSocial,
+              cuit,
               condicionIva: String(body.condicionIva || "Monotributo").trim(),
               domicilio: String(body.domicilio || "Buenos Aires").trim(),
               localidad: String(body.localidad || "Moreno").trim(),
@@ -1183,6 +1216,22 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
           }
         };
         db.comercios.push(nuevo);
+        // Sincronizar también en saas.talleres
+        if (!Array.isArray(db.saas.talleres)) db.saas.talleres = [];
+        db.saas.talleres.push({
+          id,
+          usuario,
+          pin,
+          nombre: nombreFantasia,
+          titular: razonSocial,
+          cuit,
+          localidad: nuevo.localidad,
+          plan: 90,
+          licenciaDesde: todayISO(),
+          licenciaHasta: addDays(todayISO(), 90),
+          estado: "activo",
+          createdAt: new Date().toISOString(),
+        });
         setActiveComercioId(id);
         syncActiveComercioToDb(db);
         save(db);
@@ -1206,6 +1255,72 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
         razonSocial: target.razonSocial,
         settings: db.settings,
       });
+    }
+
+    const acomId = path.match(/^\/api\/comercios\/([^/]+)$/);
+    if (acomId) {
+      const cid = acomId[1];
+      const idxC = (db.comercios || []).findIndex(x => x.id === cid);
+      if (idxC === -1) fail("Comercio no encontrado.");
+
+      if (method === "PUT") {
+        const com = db.comercios[idxC];
+        if (body.razonSocial) com.razonSocial = String(body.razonSocial).trim();
+        if (body.nombreFantasia) com.nombreFantasia = String(body.nombreFantasia).trim();
+        if (body.usuario) com.usuario = String(body.usuario).trim().toLowerCase();
+        if (body.pin) com.pin = String(body.pin).trim();
+        if (body.cuit !== undefined) com.cuit = String(body.cuit).replace(/\D/g, "");
+        if (body.condicionIva) com.condicionIva = String(body.condicionIva).trim();
+        if (body.domicilio) com.domicilio = String(body.domicilio).trim();
+        if (body.localidad) com.localidad = String(body.localidad).trim();
+        if (body.provincia) com.provincia = String(body.provincia).trim();
+        if (body.actividad) com.actividad = String(body.actividad).trim();
+        if (body.puntoVentaArca) com.puntoVentaArca = String(body.puntoVentaArca).padStart(5, "0");
+
+        if (com.data && com.data.settings) {
+          Object.assign(com.data.settings, {
+            razonSocial: com.razonSocial,
+            nombreFantasia: com.nombreFantasia,
+            pin: com.pin,
+            cuit: com.cuit,
+            condicionIva: com.condicionIva,
+            domicilio: com.domicilio,
+            localidad: com.localidad,
+            provincia: com.provincia,
+            actividad: com.actividad,
+            puntoVentaArca: com.puntoVentaArca,
+          });
+        }
+
+        const tal = (db.saas.talleres || []).find(t => t.id === cid || t.usuario === com.usuario);
+        if (tal) {
+          tal.nombre = com.nombreFantasia;
+          tal.titular = com.razonSocial;
+          tal.usuario = com.usuario;
+          tal.pin = com.pin;
+          tal.cuit = com.cuit;
+          tal.localidad = com.localidad;
+        }
+
+        if (getActiveComercioId() === cid) {
+          syncActiveComercioToDb(db);
+        }
+        save(db);
+        return ok({ success: true, comercio: com, settings: db.settings });
+      }
+
+      if (method === "DELETE") {
+        if ((db.comercios || []).length <= 1) fail("No podés eliminar el único comercio activo.");
+        db.comercios.splice(idxC, 1);
+        db.saas.talleres = (db.saas.talleres || []).filter(t => t.id !== cid);
+        db.saas.pagos = (db.saas.pagos || []).filter(p => p.tallerId !== cid);
+        if (getActiveComercioId() === cid) {
+          setActiveComercioId(db.comercios[0].id);
+          syncActiveComercioToDb(db);
+        }
+        save(db);
+        return ok({ ok: true });
+      }
     }
 
     if (path === "/api/dashboard") {
@@ -1792,17 +1907,18 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
         if (!usuario || !body.nombre) fail("Usuario y nombre son obligatorios.");
         if (usuario === "admin" || (db.saas.talleres || []).some((x) => x.usuario === usuario)) fail("Ese usuario ya existe.");
         const plan = Number(body.plan || 30);
+        const pin = String(body.pin || "1234");
         const t = {
           id: uid("tal_"),
           usuario,
-          pin: String(body.pin || "1234"),
-          nombre: body.nombre,
-          titular: body.titular || "",
-          cuit: body.cuit || "",
+          pin,
+          nombre: String(body.nombre).trim(),
+          titular: body.titular ? String(body.titular).trim() : String(body.nombre).trim(),
+          cuit: body.cuit ? String(body.cuit).replace(/\D/g, "") : "",
           whatsapp: String(body.whatsapp || "").replace(/\D/g, ""),
           telefono: body.telefono || "",
           email: body.email || "",
-          localidad: body.localidad || "",
+          localidad: body.localidad || "Moreno",
           plan,
           licenciaDesde: todayISO(),
           licenciaHasta: addDays(todayISO(), plan),
@@ -1815,14 +1931,98 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
           tallerId: t.id,
           fecha: todayISO(),
           plan,
-          monto: body.monto != null ? Number(body.monto) : db.saas.planes[plan].precio,
+          monto: body.monto != null ? Number(body.monto) : (((db.saas.planes && db.saas.planes[plan] && db.saas.planes[plan].precio)) || 15000),
           notas: body.notas || "Alta",
         });
+
+        // Crear automáticamente en db.comercios
+        if (!Array.isArray(db.comercios)) db.comercios = [];
+        db.comercios.push({
+          id: t.id,
+          usuario: t.usuario,
+          pin: t.pin,
+          nombreFantasia: t.nombre,
+          razonSocial: t.titular || t.nombre,
+          cuit: t.cuit,
+          condicionIva: body.condicionIva || "Monotributo",
+          domicilio: body.domicilio || "Buenos Aires",
+          localidad: t.localidad,
+          provincia: "Buenos Aires",
+          actividad: body.actividad || "Comercio / Servicios",
+          inicioActividades: t.licenciaDesde,
+          puntoVentaArca: body.puntoVentaArca || "00001",
+          data: {
+            settings: {
+              ...defaultSettings(),
+              pin: t.pin,
+              nombreFantasia: t.nombre,
+              razonSocial: t.titular || t.nombre,
+              cuit: t.cuit,
+              localidad: t.localidad,
+            },
+            clients: [], quotes: [], catalog: [], installments: [], remitos: [], facturas: []
+          }
+        });
+
         save(db);
         return ok({ ...publicTaller(t), pinInicial: t.pin });
       }
       return ok((db.saas.talleres || []).map(publicTaller));
     }
+
+    const atalId = path.match(/^\/api\/admin\/talleres\/([^/]+)$/);
+    if (atalId && role === "admin") {
+      const tid = atalId[1];
+      const idxT = (db.saas.talleres || []).findIndex((x) => x.id === tid);
+      if (idxT === -1) fail("Cliente no encontrado.");
+      
+      if (method === "PUT") {
+        const t = db.saas.talleres[idxT];
+        if (body.nombre) t.nombre = String(body.nombre).trim();
+        if (body.titular) t.titular = String(body.titular).trim();
+        if (body.usuario) t.usuario = String(body.usuario).trim().toLowerCase();
+        if (body.pin) t.pin = String(body.pin).trim();
+        if (body.cuit !== undefined) t.cuit = String(body.cuit).replace(/\D/g, "");
+        if (body.whatsapp !== undefined) t.whatsapp = String(body.whatsapp).replace(/\D/g, "");
+        if (body.telefono !== undefined) t.telefono = String(body.telefono).trim();
+        if (body.email !== undefined) t.email = String(body.email).trim();
+        if (body.localidad !== undefined) t.localidad = String(body.localidad).trim();
+
+        // Actualizar comercio vinculado
+        const com = (db.comercios || []).find(c => c.id === tid || c.usuario === t.usuario);
+        if (com) {
+          com.usuario = t.usuario;
+          com.pin = t.pin;
+          com.nombreFantasia = t.nombre;
+          com.razonSocial = t.titular || t.nombre;
+          com.cuit = t.cuit;
+          com.localidad = t.localidad;
+          if (com.data && com.data.settings) {
+            com.data.settings.pin = t.pin;
+            com.data.settings.nombreFantasia = t.nombre;
+            com.data.settings.razonSocial = t.titular || t.nombre;
+            com.data.settings.cuit = t.cuit;
+            com.data.settings.localidad = t.localidad;
+          }
+        }
+        save(db);
+        return ok(publicTaller(t));
+      }
+
+      if (method === "DELETE") {
+        if ((db.saas.talleres || []).length <= 1) fail("No podés eliminar el único cliente activo.");
+        db.saas.talleres.splice(idxT, 1);
+        db.saas.pagos = (db.saas.pagos || []).filter(p => p.tallerId !== tid);
+        db.comercios = (db.comercios || []).filter(c => c.id !== tid);
+        if (getActiveComercioId() === tid) {
+          setActiveComercioId((db.comercios[0] && db.comercios[0].id) || "com_romeau");
+          syncActiveComercioToDb(db);
+        }
+        save(db);
+        return ok({ ok: true });
+      }
+    }
+
     const aren = path.match(/^\/api\/admin\/talleres\/([^/]+)\/renovar$/);
     if (aren && role === "admin") {
       const t = (db.saas.talleres || []).find((x) => x.id === aren[1]);
@@ -1833,7 +2033,7 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
       t.plan = plan;
       t.licenciaHasta = addDays(base, plan);
       t.estado = "activo";
-      db.saas.pagos.push({ id: uid("pag_"), tallerId: t.id, fecha: today, plan, monto: Number(body.monto || db.saas.planes[plan].precio), notas: body.notas || "Renovación" });
+      db.saas.pagos.push({ id: uid("pag_"), tallerId: t.id, fecha: today, plan, monto: Number(body.monto || (db.saas.planes && db.saas.planes[plan] && db.saas.planes[plan].precio) || 15000), notas: body.notas || "Renovación" });
       save(db);
       return ok(publicTaller(t));
     }
@@ -1845,6 +2045,7 @@ window.PLAZO_ICON = window.PLAZO_LOGO_PRO;
       save(db);
       return ok(publicTaller(t));
     }
+
     if (path === "/api/admin/pagos" && role === "admin") {
       return ok(
         [...(db.saas.pagos || [])].reverse().map((p) => {
@@ -2310,27 +2511,39 @@ async function modalCambiarComercio() {
           <div style="width:40px;height:40px;border-radius:10px;background:#eef7f2;display:flex;align-items:center;justify-content:center;font-size:22px">🏢</div>
           <div>
             <h3 style="margin:0;font-size:18px;font-weight:800;color:var(--ink,#111)">Comercios & Cuentas Emisoras</h3>
-            <p class="tiny" style="margin:2px 0 0 0;color:var(--muted,#666)">Tocá el comercio con el que querés operar</p>
+            <p class="tiny" style="margin:2px 0 0 0;color:var(--muted,#666)">Tocá para seleccionar, o usá Editar / Eliminar</p>
           </div>
         </div>
         
         <div class="list" style="margin:16px 0;display:flex;flex-direction:column;gap:10px">
           ${comercios.map(c => `
-            <div class="row ${c.active ? 'active-comercio' : ''}" onclick="switchComercio('${c.id}')" style="cursor:pointer;border-radius:12px;padding:12px 14px;background:${c.active ? '#eef7f2' : '#f8f9fa'};border:2px solid ${c.active ? '#1b7a4c' : '#e5e7eb'};display:flex;align-items:center;justify-content:space-between;transition:all 0.15s">
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <b style="font-size:14px;color:${c.active ? '#0f5132' : '#111827'}">${esc(c.nombreFantasia || c.razonSocial)}</b>
-                  ${c.active ? '<span class="pill emitida" style="font-size:10px;padding:2px 6px">ACTIVO</span>' : ''}
+            <div style="border-radius:12px;padding:12px 14px;background:${c.active ? '#eef7f2' : '#f8f9fa'};border:2px solid ${c.active ? '#1b7a4c' : '#e5e7eb'};display:flex;flex-direction:column;gap:8px;transition:all 0.15s">
+              <div onclick="switchComercio('${c.id}')" style="cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between">
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <b style="font-size:14px;color:${c.active ? '#0f5132' : '#111827'}">${esc(c.nombreFantasia || c.razonSocial)}</b>
+                    ${c.active ? '<span class="pill emitida" style="font-size:10px;padding:2px 6px">ACTIVO</span>' : ''}
+                  </div>
+                  <div class="sub" style="font-size:12px;margin-top:3px;color:#4b5563">
+                    ${esc(c.razonSocial)} · CUIT <b>${esc(cuitFmt(c.cuit))}</b>
+                  </div>
+                  <div class="tiny" style="font-size:11px;color:#6b7280;margin-top:2px">
+                    🔑 Usuario: <b>@${esc(c.usuario || '—')}</b> · PIN: <b>${esc(c.pin || '1234')}</b> · 📍 ${esc(c.localidad || 'Buenos Aires')}
+                  </div>
                 </div>
-                <div class="sub" style="font-size:12px;margin-top:3px;color:#4b5563">
-                  ${esc(c.razonSocial)} · CUIT <b>${esc(cuitFmt(c.cuit))}</b>
-                </div>
-                <div class="tiny" style="font-size:11px;color:#6b7280;margin-top:2px">
-                  📍 ${esc(c.localidad || 'Buenos Aires')} · ${c.data?.quotes?.length || 0} presupuestos · ${c.data?.facturas?.length || 0} facturas · ${c.data?.clients?.length || 0} clientes
+                <div style="margin-left:12px;font-size:18px;color:${c.active ? '#1b7a4c' : '#9ca3af'};font-weight:bold">
+                  ${c.active ? '✓' : '➔'}
                 </div>
               </div>
-              <div style="margin-left:12px;font-size:18px;color:${c.active ? '#1b7a4c' : '#9ca3af'};font-weight:bold">
-                ${c.active ? '✓' : '➔'}
+              <div style="display:flex;align-items:center;gap:8px;border-top:1px dashed #d1d5db;padding-top:8px">
+                <button type="button" class="btn btn-outline" onclick="modalEditarComercio('${c.id}')" style="padding:4px 10px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px">
+                  ✏️ Editar Datos & PIN
+                </button>
+                ${comercios.length > 1 ? `
+                  <button type="button" class="btn btn-danger" onclick="eliminarComercio('${c.id}', '${esc(c.nombreFantasia || c.razonSocial)}')" style="padding:4px 10px;font-size:11px;font-weight:600;margin-left:auto">
+                    🗑️ Eliminar
+                  </button>
+                ` : ''}
               </div>
             </div>
           `).join('')}
@@ -2366,6 +2579,127 @@ async function switchComercio(comercioId) {
 }
 window.switchComercio = switchComercio;
 
+async function modalEditarComercio(comercioId) {
+  try {
+    const comercios = await api("/api/comercios");
+    const c = comercios.find(x => x.id === comercioId);
+    if (!c) return alert("Comercio no encontrado");
+
+    openModal(`
+      <form id="feditarcomercio" style="padding:4px 0">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <div style="width:40px;height:40px;border-radius:10px;background:#eef7f2;display:flex;align-items:center;justify-content:center;font-size:22px">✏️</div>
+          <div>
+            <h3 style="margin:0;font-size:18px;font-weight:800;color:var(--ink,#111)">Editar Comercio Emisor</h3>
+            <p class="tiny" style="margin:2px 0 0 0;color:var(--muted,#666)">Modificá datos fiscales y credenciales de acceso</p>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:10px">
+          <label>Razón Social / Nombre y Apellido *</label>
+          <input name="razonSocial" required value="${esc(c.razonSocial || '')}" />
+        </div>
+
+        <div class="field" style="margin-bottom:10px">
+          <label>Nombre de Fantasía (opcional)</label>
+          <input name="nombreFantasia" value="${esc(c.nombreFantasia || '')}" />
+        </div>
+
+        <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div class="field">
+            <label>Usuario para entrar *</label>
+            <input name="usuario" required value="${esc(c.usuario || '')}" />
+          </div>
+          <div class="field">
+            <label>PIN de acceso *</label>
+            <input name="pin" required inputmode="numeric" maxlength="8" value="${esc(c.pin || '1234')}" />
+          </div>
+        </div>
+
+        <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div class="field">
+            <label>CUIT / CUIL *</label>
+            <input name="cuit" required inputmode="numeric" value="${esc(c.cuit || '')}" />
+          </div>
+          <div class="field">
+            <label>Condición IVA</label>
+            <select name="condicionIva">
+              <option value="Monotributo" ${c.condicionIva === 'Monotributo' ? 'selected' : ''}>Monotributo</option>
+              <option value="Responsable Inscripto" ${c.condicionIva === 'Responsable Inscripto' ? 'selected' : ''}>Responsable Inscripto</option>
+              <option value="Exento" ${c.condicionIva === 'Exento' ? 'selected' : ''}>Exento</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div class="field">
+            <label>Domicilio Comercial</label>
+            <input name="domicilio" value="${esc(c.domicilio || '')}" />
+          </div>
+          <div class="field">
+            <label>Localidad</label>
+            <input name="localidad" value="${esc(c.localidad || '')}" />
+          </div>
+        </div>
+
+        <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div class="field">
+            <label>Rubro / Actividad</label>
+            <input name="actividad" value="${esc(c.actividad || '')}" />
+          </div>
+          <div class="field">
+            <label>Punto de Venta ARCA</label>
+            <input name="puntoVentaArca" value="${esc(c.puntoVentaArca || '00001')}" />
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+          <button type="submit" class="btn btn-primary" style="width:100%;font-weight:700">
+            Guardar Cambios
+          </button>
+          <button type="button" class="btn btn-outline" onclick="modalCambiarComercio()" style="width:100%">
+            Volver
+          </button>
+        </div>
+      </form>
+    `, (root) => {
+      $("#feditarcomercio", root).onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const body = Object.fromEntries(fd.entries());
+        try {
+          const res = await api("/api/comercios/" + comercioId, { method: "PUT", body });
+          state.settings = res.settings;
+          toast("Cambios guardados con éxito.");
+          updateComercioUI();
+          modalCambiarComercio();
+        } catch (err) {
+          alert("Error al actualizar: " + (err.message || err));
+        }
+      };
+    });
+  } catch (err) {
+    alert("Error: " + (err.message || err));
+  }
+}
+window.modalEditarComercio = modalEditarComercio;
+
+async function eliminarComercio(comercioId, nombre) {
+  if (!confirm(`¿Estás seguro de que querés eliminar el comercio "${nombre}"?
+Esta acción no se puede deshacer.`)) return;
+  try {
+    await api("/api/comercios/" + comercioId, { method: "DELETE" });
+    toast("Comercio eliminado.");
+    const me = await api("/api/me");
+    state.settings = me.settings;
+    updateComercioUI();
+    modalCambiarComercio();
+  } catch (err) {
+    alert("Error al eliminar: " + (err.message || err));
+  }
+}
+window.eliminarComercio = eliminarComercio;
+
 function modalNuevoComercio() {
   openModal(`
     <form id="fnuevocomercio" style="padding:4px 0">
@@ -2385,6 +2719,17 @@ function modalNuevoComercio() {
       <div class="field" style="margin-bottom:10px">
         <label>Nombre de Fantasía (opcional)</label>
         <input name="nombreFantasia" placeholder="Ej: Obras Civiles & Servicios" />
+      </div>
+
+      <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="field">
+          <label>Usuario para entrar *</label>
+          <input name="usuario" required placeholder="garcia" />
+        </div>
+        <div class="field">
+          <label>PIN de acceso *</label>
+          <input name="pin" required value="1234" inputmode="numeric" maxlength="8" />
+        </div>
       </div>
       
       <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
@@ -5676,97 +6021,169 @@ function adminTaller(t) {
   const wa = (t.whatsapp || "").replace(/\D/g, "");
   openModal(
     `<h3>${esc(t.nombre)}</h3>
-    <p class="tiny">@${esc(t.usuario)} · ${t.licencia.ok ? "activo · " + t.licencia.dias + " días" : t.licencia.estado} · vence ${dAR(t.licenciaHasta)}</p>
-    <form class="form" id="rf">
-      <div class="field"><label>Renovar</label>
+    <div style="background:#f3f4f6;padding:10px 12px;border-radius:10px;margin-bottom:12px">
+      <div style="font-size:13px;color:#111">👤 Titular: <b>${esc(t.titular || t.nombre)}</b></div>
+      <div style="font-size:12px;color:#4b5563;margin-top:2px">🔑 Usuario: <b>@${esc(t.usuario)}</b> · PIN: <b>${esc(t.pin || '1234')}</b></div>
+      <div style="font-size:12px;color:#4b5563;margin-top:2px">📄 CUIT: <b>${esc(cuitFmt(t.cuit))}</b> · 📍 ${esc(t.localidad || 'Buenos Aires')}</div>
+      <div style="font-size:12px;color:#4b5563;margin-top:2px">⏳ Licencia: <span class="pill ${t.licencia.ok ? 'aceptado' : 'vencida'}">${t.licencia.ok ? 'Activo (' + t.licencia.dias + ' días restantes)' : t.licencia.estado}</span> · vence ${dAR(t.licenciaHasta)}</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+      <button type="button" class="btn btn-primary" id="btn-entrar-taller" style="font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px">
+        🚀 Abrir y Operar con este Comercio
+      </button>
+      <button type="button" class="btn btn-outline" id="btn-editar-taller" style="font-weight:600">
+        ✏️ Editar Datos, Usuario y PIN
+      </button>
+    </div>
+
+    <form class="form" id="rf" style="border-top:1px solid #e5e7eb;padding-top:12px">
+      <div class="field"><label>Renovar Licencia</label>
         <select name="plan"><option value="30">+ 30 días</option><option value="60">+ 60 días</option><option value="90">+ 90 días</option></select>
       </div>
       <div class="field"><label>Monto cobrado</label><input name="monto" inputmode="decimal" /></div>
       <button class="btn btn-ok" type="submit">Registrar pago y renovar</button>
     </form>
-    <div class="actions">
-      <button class="btn btn-ghost" id="sus">${t.estado === "suspendido" ? "Reactivar" : "Suspender ahora"}</button>
+    
+    <div class="actions" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost" id="sus">${t.estado === "suspendido" ? "Reactivar" : "Suspender"}</button>
       ${wa ? `<a class="btn btn-soft" target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent("Hola " + t.nombre + ", tu licencia PLAZO vence el " + dAR(t.licenciaHasta) + ".")}">WhatsApp</a>` : ""}
+      <button class="btn btn-danger" id="btn-eliminar-taller" style="margin-left:auto">🗑️ Eliminar</button>
     </div>`,
     (root) => {
+      $("#btn-entrar-taller", root).onclick = async () => {
+        try {
+          await api("/api/comercios/switch", { method: "POST", body: { id: t.id } });
+          sessionStorage.setItem("plazo_session_v1", t.id);
+          sessionStorage.setItem("plazo_role_v1", "taller");
+          localStorage.setItem("plazo_role", "taller");
+          state.role = "taller";
+          closeModal();
+          toast("Ingresaste como: " + t.nombre);
+          enter();
+        } catch (err) {
+          alert("Error al entrar: " + (err.message || err));
+        }
+      };
+
+      $("#btn-editar-taller", root).onclick = () => {
+        closeModal();
+        modalEditarTaller(t);
+      };
+
+      $("#btn-eliminar-taller", root).onclick = async () => {
+        if (!confirm(`¿Estás seguro de que querés eliminar a "${t.nombre}" del estudio?
+Se borrarán sus datos y accesos.`)) return;
+        try {
+          await api("/api/admin/talleres/" + t.id, { method: "DELETE" });
+          closeModal();
+          toast("Cliente eliminado.");
+          render();
+        } catch (err) {
+          alert("Error al eliminar: " + (err.message || err));
+        }
+      };
+
       $("#rf", root).onsubmit = async (e) => {
         e.preventDefault();
         const body = Object.fromEntries(new FormData(e.target).entries());
         body.plan = Number(body.plan);
         if (body.monto) body.monto = Number(body.monto);
-        await api(`/api/admin/talleres/${t.id}/renovar`, { method: "POST", body });
-        closeModal();
-        toast("Licencia renovada");
-        render();
+        try {
+          await api("/api/admin/talleres/" + t.id + "/renovar", { method: "POST", body });
+          closeModal();
+          toast("Renovado");
+          render();
+        } catch (err) {
+          toast(err.message);
+        }
       };
       $("#sus", root).onclick = async () => {
-        await api(`/api/admin/talleres/${t.id}/suspender`, { method: "POST" });
-        closeModal();
-        render();
+        try {
+          await api("/api/admin/talleres/" + t.id + "/suspender", { method: "POST" });
+          closeModal();
+          render();
+        } catch (err) {
+          toast(err.message);
+        }
       };
     }
   );
 }
 
-async function viewAdminPagos(v) {
-  const list = await api("/api/admin/pagos");
-  v.innerHTML = `
-    <h2 class="page-title">Pagos recibidos</h2>
-    <p class="lede">Cada renovación que marcaste.</p>
-    <div class="list">${
-      list.length
-        ? list
-            .map(
-              (p) => `<div class="row">
-        <div class="meta"><div class="title">${esc(p.taller)}</div>
-        <div class="sub">${dAR(p.fecha)} · plan ${p.plan} días · ${esc(p.notas || "")}</div></div>
-        <div class="amt">${money(p.monto)}</div></div>`
-            )
-            .join("")
-        : `<div class="empty">Todavía no hay cobros.</div>`
-    }</div>`;
-}
+function modalEditarTaller(t) {
+  openModal(`
+    <form id="fedittaller" style="padding:4px 0">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div style="width:40px;height:40px;border-radius:10px;background:#eef7f2;display:flex;align-items:center;justify-content:center;font-size:22px">✏️</div>
+        <div>
+          <h3 style="margin:0;font-size:18px;font-weight:800;color:var(--ink,#111)">Editar Cliente del Estudio</h3>
+          <p class="tiny" style="margin:2px 0 0 0;color:var(--muted,#666)">Modificá datos, usuario y PIN</p>
+        </div>
+      </div>
 
-async function viewAdminPrecios(v) {
-  const d = await api("/api/admin/overview");
-  v.innerHTML = `
-    <h2 class="page-title">Precios y cobro</h2>
-    <p class="lede">Lo que el estudio les cobra a sus clientes por usar PLAZO.</p>
-    <form class="form" id="af">
-      <div class="three">
-        <div class="field"><label>30 días $</label><input name="p30" value="${d.planes[30].precio}" /></div>
-        <div class="field"><label>60 días $</label><input name="p60" value="${d.planes[60].precio}" /></div>
-        <div class="field"><label>90 días $</label><input name="p90" value="${d.planes[90].precio}" /></div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Nombre del comercio / cliente *</label>
+        <input name="nombre" required value="${esc(t.nombre || '')}" />
       </div>
-      <div class="field"><label>Titular de la cuenta</label><input name="titular" value="${esc(d.cobro.titular)}" /></div>
-      <div class="field"><label>Banco</label><input name="banco" value="${esc(d.cobro.banco)}" /></div>
-      <div class="two">
-        <div class="field"><label>CBU</label><input name="cbu" value="${esc(d.cobro.cbu)}" /></div>
-        <div class="field"><label>Alias</label><input name="alias" value="${esc(d.cobro.alias)}" /></div>
+
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="field">
+          <label>Usuario para entrar *</label>
+          <input name="usuario" required value="${esc(t.usuario || '')}" />
+        </div>
+        <div class="field">
+          <label>PIN de acceso *</label>
+          <input name="pin" required value="${esc(t.pin || '1234')}" />
+        </div>
       </div>
-      <div class="field"><label>Tu WhatsApp (para que te avisen)</label><input name="whatsapp" value="${esc(d.admin.whatsapp)}" /></div>
-      <div class="field"><label>PIN nuevo del dueño (opcional)</label><input name="pin" inputmode="numeric" placeholder="dejar vacío para no cambiar" /></div>
-      <button class="btn btn-primary" type="submit">Guardar</button>
-    </form>`;
-  $("#af").onsubmit = async (e) => {
-    e.preventDefault();
-    const f = e.target;
-    const body = {
-      30: { precio: Number(f.p30.value) },
-      60: { precio: Number(f.p60.value) },
-      90: { precio: Number(f.p90.value) },
-      cobro: { titular: f.titular.value, banco: f.banco.value, cbu: f.cbu.value, alias: f.alias.value },
-      admin: { whatsapp: f.whatsapp.value },
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Titular / Razón Social</label>
+        <input name="titular" value="${esc(t.titular || '')}" />
+      </div>
+
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="field">
+          <label>CUIT</label>
+          <input name="cuit" inputmode="numeric" value="${esc(t.cuit || '')}" />
+        </div>
+        <div class="field">
+          <label>WhatsApp</label>
+          <input name="whatsapp" value="${esc(t.whatsapp || '')}" />
+        </div>
+      </div>
+
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="field">
+          <label>Teléfono</label>
+          <input name="telefono" value="${esc(t.telefono || '')}" />
+        </div>
+        <div class="field">
+          <label>Localidad</label>
+          <input name="localidad" value="${esc(t.localidad || '')}" />
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+        <button class="btn btn-primary" type="submit" style="width:100%;font-weight:700">Guardar Cambios</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal()" style="width:100%">Cancelar</button>
+      </div>
+    </form>
+  `, (root) => {
+    $("#fedittaller", root).onsubmit = async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        await api("/api/admin/talleres/" + t.id, { method: "PUT", body });
+        closeModal();
+        toast("Cliente actualizado.");
+        render();
+      } catch (err) {
+        alert("Error al actualizar: " + (err.message || err));
+      }
     };
-    if (f.pin.value) body.admin.pin = f.pin.value;
-    await api("/api/admin/planes", { method: "PUT", body });
-    toast("Precios guardados");
-  };
-}
-
-function viewAdminSalir(v) {
-  v.innerHTML = `<h2 class="page-title">Salir</h2><p class="lede">Cerrá sesión del panel de dueño.</p>
-    <button class="btn btn-primary" onclick="logout(true)">Cerrar sesión</button>`;
+  });
 }
 
 async function boot() {
@@ -5789,5 +6206,6 @@ async function boot() {
 }
 boot();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a315b8406b124175',t:'MTc4Nzc3NzU0MQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5dbf9e31f06939d',t:'MTc5NTIyNTExOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5dbf9e31f06939d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a315b8406b124175',t:'MTc4Nzc3NzU0MQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
