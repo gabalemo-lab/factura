@@ -5919,6 +5919,7 @@ async function viewAdmin(v) {
   const d = await api("/api/admin/overview");
   v.innerHTML = `
     <h2 class="page-title">Estudio</h2>
+    <div class="card" style="margin-bottom:14px"><b>Respaldo completo de este navegador</b><p class="tiny">Descargá una copia privada antes de migrar o cambiar de dispositivo. Incluye datos sensibles y accesos; guardala en un lugar seguro.</p><button class="btn btn-primary" type="button" id="respaldo-completo">Descargar respaldo completo</button></div>
     <p class="lede">Hoy ${dAR(d.today)}. Ellos pagan por transferencia. Vos acreditás y les das 30 días de uso a distancia.</p>
     ${
       (d.avisosPendientes || []).length
@@ -5969,6 +5970,21 @@ async function viewAdmin(v) {
     }
     <button class="fab" onclick="go('licencias')">＋ Dar de alta un cliente</button>
   `;
+  $("#respaldo-completo", v).onclick = () => {
+    try {
+      const datos = {};
+      for (const clave of ["plazo_db_v2", "plazo_db_v1"]) {
+        const valor = localStorage.getItem(clave);
+        if (valor !== null) datos[clave] = JSON.parse(valor);
+      }
+      if (!Object.keys(datos).length) { alert("No se encontró una base local para respaldar en este navegador."); return; }
+      const archivo = new Blob([JSON.stringify({ formato: "plazo-respaldo-local-completo", version: 1, fecha: new Date().toISOString(), datos }, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(archivo);
+      const enlace = document.createElement("a"); enlace.href = url; enlace.download = `plazo-respaldo-completo-${todayISO()}.json`; document.body.appendChild(enlace); enlace.click(); enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast("Respaldo descargado. Guardalo en un lugar seguro.");
+    } catch (err) { alert("No se pudo crear el respaldo: " + (err.message || err)); }
+  };
   $$("[data-av]", v).forEach((b) => {
     b.onclick = async (ev) => {
       ev.stopPropagation();
@@ -6237,5 +6253,6 @@ boot();
 </script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a315b8406b124175',t:'MTc4Nzc3NzU0MQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a64f33db6d288126',t:'MTc5NjQzMzM1Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a64f33db6d288126',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a64f52dfbb307069',t:'MTc5NjQzNDYyNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a64f52dfbb307069',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
